@@ -47,6 +47,8 @@ h3{margin:0 0 6px;font-size:16px}
  <section id="p-add">
   <div class="card">
    <h3 id="formTitle">新增一筆</h3>
+   <div id="prefillInfo" class="hide" style="background:#eaf1df;border-radius:8px;padding:10px;font-size:14px;margin-bottom:10px"></div>
+   <div id="prefillWarn" class="warn hide"></div>
    <div class="row">
     <div><label>日期</label><input type="date" id="fDate"></div>
     <div><label>時間</label><input type="time" id="fTime"></div>
@@ -211,7 +213,9 @@ function clearForm(){
  editId=null;customVals={};dirtyDT=false;
  $("fItem").value="";$("fAmt").value="";refreshDT();
  $("formTitle").textContent="新增一筆";$("fCancel").classList.add("hide");$("fDel").classList.add("hide");
- $("fMsg").textContent="";buildForm();setMode("eq");
+ $("fMsg").textContent="";$("prefillInfo").textContent="";$("prefillInfo").classList.add("hide");
+ $("prefillWarn").textContent="";$("prefillWarn").classList.add("hide");
+ buildForm();setMode("eq");
 }
 $("fSave").onclick=()=>{
  const t=T(),amt=parseFloat($("fAmt").value),item=$("fItem").value.trim(),who=selected(),msg=$("fMsg");
@@ -484,8 +488,65 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshDT
 window.addEventListener("online",sync);
 setInterval(()=>{if(!document.hidden){refreshDT();sync();}},60000);
 
+/* ---------- 網址帶入表單 (#add?) ---------- */
+function isValidDateStr(s){
+ const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");
+ if(!m)return false;
+ const y=+m[1],mo=+m[2],d=+m[3],dt=new Date(y,mo-1,d);
+ return dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===d;
+}
+function applyPrefillFromHash(){
+ if(!location.hash.startsWith("#add?"))return;
+ const rawHash=location.hash.slice(5);
+ try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+ const p=new URLSearchParams(rawHash);
+ const rawAmt=(p.get("amt")||"").trim();
+ const amtOk=/^\d+(?:\.\d{1,2})?$/.test(rawAmt)&&parseFloat(rawAmt)>0;
+ if(!amtOk){
+  show("add");
+  $("fMsg").style.color="#dc2626";
+  $("fMsg").textContent="帶入失敗：金額格式不正確";
+  return;
+ }
+ if(editId)clearForm();
+ show("add");
+ const t=T();
+ const rawCur=(p.get("cur")||"").trim().toUpperCase();
+ let curWarn="";
+ if(/^[A-Z]{3}$/.test(rawCur)){
+  if(!t.curs.includes(rawCur)){
+   t.curs.push(rawCur);
+   buildForm();
+   curWarn=`這趟旅程還沒有 ${rawCur}，儲存後到設定填匯率`;
+  }
+  $("fCur").value=rawCur;
+ }
+ const rawDate=(p.get("date")||"").trim();
+ const rawTime=(p.get("time")||"").trim();
+ $("fDate").value=isValidDateStr(rawDate)?rawDate:nowD();
+ $("fTime").value=/^([01]\d|2[0-3]):([0-5]\d)$/.test(rawTime)?rawTime:nowT();
+ dirtyDT=true;
+ $("fAmt").value=rawAmt;
+ $("fItem").value=(p.get("item")||"").trim().slice(0,60);
+ const src=(p.get("src")||"").trim();
+ $("prefillInfo").textContent=src==="scan"
+  ?"📷 從收據掃描帶入，請確認誰先付、誰分攤後按儲存"
+  :"從外部連結帶入，請確認誰先付、誰分攤後按儲存";
+ $("prefillInfo").classList.remove("hide");
+ if(curWarn){
+  $("prefillWarn").textContent=curWarn;
+  $("prefillWarn").classList.remove("hide");
+ }else{
+  $("prefillWarn").textContent="";
+  $("prefillWarn").classList.add("hide");
+ }
+ $("fMsg").textContent="";
+}
+window.addEventListener("hashchange",applyPrefillFromHash);
+
 /* ---------- 啟動 ---------- */
 renderTrips();clearForm();status();
+applyPrefillFromHash();
 let hashUrl="";
 try{const m=location.hash.match(/^#u=(.+)$/);if(m){hashUrl=decodeURIComponent(m[1]);history.replaceState(null,"",location.pathname+location.search);}}catch(e){}
 if(hashUrl&&hashUrl!==cloudUrl){$("cUrl").value=hashUrl;$("cConnect").onclick();}

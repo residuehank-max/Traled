@@ -38,6 +38,15 @@ nav button.on{color:#566c3b;border-top:3px solid #91AD70;font-weight:700}
 h3{margin:0 0 6px;font-size:16px}
 .muted{color:#6b7280;font-size:13px}
 .seg{display:flex;gap:6px;margin-top:6px}.seg button{padding:9px;font-size:15px}
+.b-row{border:1px solid #e5e7eb;border-radius:10px;padding:10px;margin-bottom:8px;background:#fff}
+.b-row.dup{background:#fef3c7;border-color:#f59e0b}
+.b-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.b-top label{display:flex;align-items:center;gap:6px;margin:0;color:#111827;font-size:14px;font-weight:600;cursor:pointer}
+.b-top input[type=checkbox]{width:18px;height:18px;margin:0}
+.b-dup-tag{font-size:12px;background:#f59e0b;color:#fff;padding:2px 6px;border-radius:6px;font-weight:600}
+.b-fields{display:flex;gap:6px;align-items:center}
+.b-fields input{font-size:15px;padding:8px}
+.b-cur{font-weight:700;font-size:14px;color:#374151;white-space:nowrap}
 </style>
 </head>
 <body>
@@ -45,7 +54,21 @@ h3{margin:0 0 6px;font-size:16px}
 <main>
  <!-- 記帳 -->
  <section id="p-add">
-  <div class="card">
+  <div class="card hide" id="batchCard">
+   <h3>📷 批次帶入確認</h3>
+   <div id="batchInfo" style="background:#eaf1df;border-radius:8px;padding:10px;font-size:14px;margin-bottom:10px"></div>
+   <div id="batchWarn" class="warn hide"></div>
+   <div id="batchList"></div>
+   <label>共用設定：誰先付錢</label><select id="bPayer"></select>
+   <label>共用設定：誰要分攤（平均分）</label>
+   <div class="chk" id="bWho"></div>
+   <div class="msg" id="bMsg"></div>
+   <div class="row" style="margin-top:10px">
+    <button id="bSave">儲存勾選的 0 筆</button>
+    <button class="sec" id="bCancel">取消</button>
+   </div>
+  </div>
+  <div class="card" id="singleCard">
    <h3 id="formTitle">新增一筆</h3>
    <div id="prefillInfo" class="hide" style="background:#eaf1df;border-radius:8px;padding:10px;font-size:14px;margin-bottom:10px"></div>
    <div id="prefillWarn" class="warn hide"></div>
@@ -211,6 +234,7 @@ function renderCustom(){
 }
 function clearForm(){
  editId=null;customVals={};dirtyDT=false;
+ closeBatchCard();
  $("fItem").value="";$("fAmt").value="";refreshDT();
  $("formTitle").textContent="新增一筆";$("fCancel").classList.add("hide");$("fDel").classList.add("hide");
  $("fMsg").textContent="";$("prefillInfo").textContent="";$("prefillInfo").classList.add("hide");
@@ -488,17 +512,211 @@ document.addEventListener("visibilitychange",()=>{if(!document.hidden){refreshDT
 window.addEventListener("online",sync);
 setInterval(()=>{if(!document.hidden){refreshDT();sync();}},60000);
 
-/* ---------- 網址帶入表單 (#add?) ---------- */
+/* ---------- 網址帶入表單 (#add? / #addmany?) ---------- */
+let batchRows=[];
+function closeBatchCard(){
+ batchRows=[];
+ $("batchCard").classList.add("hide");
+ $("singleCard").classList.remove("hide");
+ $("batchList").innerHTML="";
+ $("batchWarn").textContent="";$("batchWarn").classList.add("hide");
+ $("bMsg").textContent="";
+}
 function isValidDateStr(s){
  const m=/^(\d{4})-(\d{2})-(\d{2})$/.exec(s||"");
  if(!m)return false;
  const y=+m[1],mo=+m[2],d=+m[3],dt=new Date(y,mo-1,d);
  return dt.getFullYear()===y&&dt.getMonth()===mo-1&&dt.getDate()===d;
 }
+function decodeBase64UrlUtf8(str){
+ let b64=String(str||"").replace(/-/g,"+").replace(/_/g,"/");
+ while(b64.length%4)b64+="=";
+ const bin=atob(b64);
+ const bytes=new Uint8Array(bin.length);
+ for(let i=0;i<bin.length;i++)bytes[i]=bin.charCodeAt(i);
+ return new TextDecoder("utf-8",{fatal:true}).decode(bytes);
+}
+function ensureTripCurrency(t,cur){
+ if(!/^[A-Z]{3}$/.test(cur))return false;
+ if(!t.curs.includes(cur)){
+  t.curs.push(cur);
+  save();
+  queue({t:"trip",v:tripObj(t)});
+  return true;
+ }
+ return false;
+}
+function updateBatchSaveBtn(){
+ const n=batchRows.filter(r=>r.checked).length;
+ $("bSave").textContent=`儲存勾選的 ${n} 筆`;
+ $("bSave").disabled=n===0;
+}
+function renderBatchCard(infoText,warnings){
+ const t=T();
+ $("singleCard").classList.add("hide");
+ $("batchCard").classList.remove("hide");
+ $("batchInfo").textContent=infoText;
+ if(warnings.length){
+  $("batchWarn").textContent=warnings.join("；");
+  $("batchWarn").classList.remove("hide");
+ }else{
+  $("batchWarn").textContent="";
+  $("batchWarn").classList.add("hide");
+ }
+ const listEl=$("batchList");
+ listEl.innerHTML="";
+ batchRows.forEach((row,idx)=>{
+  const div=document.createElement("div");
+  div.className="b-row"+(row.dup?" dup":"");
+  const top=document.createElement("div");
+  top.className="b-top";
+  const lbl=document.createElement("label");
+  const cb=document.createElement("input");
+  cb.type="checkbox";cb.checked=row.checked;
+  cb.onchange=()=>{row.checked=cb.checked;updateBatchSaveBtn();};
+  const dtSpan=document.createElement("span");
+  dtSpan.textContent=`${row.date} ${row.time}`;
+  lbl.appendChild(cb);lbl.appendChild(dtSpan);
+  top.appendChild(lbl);
+  if(row.dup){
+   const tag=document.createElement("span");
+   tag.className="b-dup-tag";
+   tag.textContent="可能重複";
+   top.appendChild(tag);
+  }
+  const fields=document.createElement("div");
+  fields.className="b-fields";
+  const itemIn=document.createElement("input");
+  itemIn.value=row.item;itemIn.placeholder="項目";itemIn.maxLength=60;itemIn.style.flex="2";
+  itemIn.oninput=()=>{row.item=itemIn.value;};
+  const curSpan=document.createElement("span");
+  curSpan.className="b-cur";curSpan.textContent=row.cur;
+  const amtIn=document.createElement("input");
+  amtIn.value=row.amt;amtIn.inputMode="decimal";amtIn.placeholder="金額";amtIn.style.flex="1";
+  amtIn.oninput=()=>{row.amt=amtIn.value;};
+  fields.appendChild(itemIn);fields.appendChild(curSpan);fields.appendChild(amtIn);
+  div.appendChild(top);div.appendChild(fields);
+  listEl.appendChild(div);
+ });
+ $("bPayer").innerHTML=t.members.map(m=>`<option>${esc(m)}</option>`).join("");
+ if(lastPayer&&t.members.includes(lastPayer))$("bPayer").value=lastPayer;
+ $("bWho").innerHTML=t.members.map((m,i)=>`<label class="sel"><input type="checkbox" value="${i}" checked>${esc(m)}</label>`).join("");
+ $("bWho").querySelectorAll("input").forEach(c=>c.onchange=()=>c.parentNode.classList.toggle("sel",c.checked));
+ $("bMsg").textContent="";
+ updateBatchSaveBtn();
+}
+$("bCancel").onclick=()=>{closeBatchCard();};
+$("bSave").onclick=()=>{
+ const t=T(),msg=$("bMsg");
+ msg.style.color="#dc2626";
+ const picked=batchRows.filter(r=>r.checked);
+ if(!picked.length){msg.textContent="請至少勾選一筆";return;}
+ const who=[...$("bWho").querySelectorAll("input:checked")].map(c=>t.members[+c.value]);
+ if(!who.length){msg.textContent="至少要選一位分攤的人";return;}
+ for(let i=0;i<picked.length;i++){
+  const r=picked[i],a=parseFloat(String(r.amt).trim());
+  if(!(a>0)||!/^\d+(?:\.\d{1,2})?$/.test(String(r.amt).trim())){msg.textContent=`第 ${i+1} 筆金額格式不正確`;return;}
+  if(!String(r.item||"").trim()){msg.textContent=`第 ${i+1} 筆項目不可空白`;return;}
+ }
+ const payer=$("bPayer").value;
+ const baseId=Date.now();
+ picked.forEach((r,idx)=>{
+  const amt=r2(parseFloat(String(r.amt).trim()));
+  const split={};
+  const each=r2(amt/who.length);let sum=0;
+  who.forEach((m,i)=>{const v=i===who.length-1?r2(amt-sum):each;split[m]=v;sum+=v;});
+  const e={id:baseId+idx,date:r.date||nowD(),time:r.time||nowT(),cur:r.cur,item:String(r.item).trim().slice(0,60),amount:amt,payer,split};
+  t.expenses.push(e);
+  lastCur=e.cur;lastPayer=e.payer;
+  queue({t:"put",trip:t.id,e});
+ });
+ save();
+ closeBatchCard();
+ show("list");
+};
+function applyBatchPrefill(rawHash){
+ const p=new URLSearchParams(rawHash);
+ const v=(p.get("v")||"").trim();
+ const d=(p.get("d")||"").trim();
+ if(v!=="1"||!d){
+  show("add");
+  $("fMsg").style.color="#dc2626";
+  $("fMsg").textContent="批次帶入失敗：連結格式不正確";
+  return;
+ }
+ let arr;
+ try{
+  const jsonStr=decodeBase64UrlUtf8(d);
+  arr=JSON.parse(jsonStr);
+  if(!Array.isArray(arr)||!arr.length)throw new Error("empty");
+ }catch(e){
+  show("add");
+  $("fMsg").style.color="#dc2626";
+  $("fMsg").textContent="批次帶入失敗：無法解析資料內容";
+  return;
+ }
+ if(editId)clearForm();
+ show("add");
+ const t=T();
+ const defaultCur=$("fCur").value||t.curs[0]||t.base;
+ const warnings=[];
+ if(arr.length>30){
+  warnings.push(`超過 30 筆上限，僅載入前 30 筆（略過 ${arr.length-30} 筆）`);
+  arr=arr.slice(0,30);
+ }
+ const addedCurs=[];
+ const validRows=[];
+ arr.forEach((raw,idx)=>{
+  if(!raw||typeof raw!=="object"){warnings.push(`第 ${idx+1} 筆略過：格式錯誤`);return;}
+  const rawAmt=String(raw.amt??"").trim();
+  if(!/^\d+(?:\.\d{1,2})?$/.test(rawAmt)||!(parseFloat(rawAmt)>0)){
+   warnings.push(`第 ${idx+1} 筆略過：金額不合法（${rawAmt||"空白"}）`);return;
+  }
+  const rawCur=String(raw.cur??"").trim().toUpperCase();
+  let cur=defaultCur;
+  if(rawCur){
+   if(/^[A-Z]{3}$/.test(rawCur)){
+    cur=rawCur;
+    if(ensureTripCurrency(t,cur)&&!addedCurs.includes(cur))addedCurs.push(cur);
+   }else{
+    warnings.push(`第 ${idx+1} 筆略過：幣別不合法（${rawCur}）`);return;
+   }
+  }
+  const rawDate=String(raw.date??"").trim();
+  const rawTime=String(raw.time??"").trim();
+  const date=isValidDateStr(rawDate)?rawDate:nowD();
+  const time=/^([01]\d|2[0-3]):([0-5]\d)$/.test(rawTime)?rawTime:nowT();
+  const item=String(raw.item??"").trim().slice(0,60);
+  const amtNum=r2(parseFloat(rawAmt));
+  const dup=t.expenses.some(e=>e.date===date&&e.cur===cur&&Math.abs(e.amount-amtNum)<0.005);
+  validRows.push({date,time,cur,amt:rawAmt,item,dup,checked:!dup});
+ });
+ if(addedCurs.length){
+  buildForm();
+  warnings.unshift(`這趟旅程還沒有 ${addedCurs.join("、")}，已自動加入，儲存後請到設定填匯率`);
+ }
+ if(!validRows.length){
+  closeBatchCard();
+  $("fMsg").style.color="#dc2626";
+  $("fMsg").textContent="批次帶入失敗：沒有任何合法的帳目"+(warnings.length?"（"+warnings.join("；")+"）":"");
+  return;
+ }
+ batchRows=validRows;
+ const dupCount=validRows.filter(r=>r.dup).length;
+ const info=`📷 從收據掃描帶入 ${validRows.length} 筆`+(dupCount?`（其中 ${dupCount} 筆可能重複，預設不勾選）`:"")+"，請確認後按儲存";
+ renderBatchCard(info,warnings);
+}
 function applyPrefillFromHash(){
+ if(location.hash.startsWith("#addmany?")){
+  const rawHash=location.hash.slice(9);
+  try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+  applyBatchPrefill(rawHash);
+  return;
+ }
  if(!location.hash.startsWith("#add?"))return;
  const rawHash=location.hash.slice(5);
  try{history.replaceState(null,"",location.pathname+location.search);}catch(e){}
+ closeBatchCard();
  const p=new URLSearchParams(rawHash);
  const rawAmt=(p.get("amt")||"").trim();
  const amtOk=/^\d+(?:\.\d{1,2})?$/.test(rawAmt)&&parseFloat(rawAmt)>0;
@@ -514,8 +732,7 @@ function applyPrefillFromHash(){
  const rawCur=(p.get("cur")||"").trim().toUpperCase();
  let curWarn="";
  if(/^[A-Z]{3}$/.test(rawCur)){
-  if(!t.curs.includes(rawCur)){
-   t.curs.push(rawCur);
+  if(ensureTripCurrency(t,rawCur)){
    buildForm();
    curWarn=`這趟旅程還沒有 ${rawCur}，儲存後到設定填匯率`;
   }

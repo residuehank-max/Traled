@@ -40,13 +40,24 @@ h3{margin:0 0 6px;font-size:16px}
 .seg{display:flex;gap:6px;margin-top:6px}.seg button{padding:9px;font-size:15px}
 .b-row{border:1px solid #e5e7eb;border-radius:10px;padding:10px;margin-bottom:8px;background:#fff}
 .b-row.dup{background:#fef3c7;border-color:#f59e0b}
-.b-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px}
+.b-row.dup-warn{background:#fffbeb;border-color:#fcd34d}
+.b-top{display:flex;align-items:center;justify-content:space-between;gap:8px;margin-bottom:6px;flex-wrap:wrap}
 .b-top label{display:flex;align-items:center;gap:6px;margin:0;color:#111827;font-size:14px;font-weight:600;cursor:pointer}
 .b-top input[type=checkbox]{width:18px;height:18px;margin:0}
 .b-dup-tag{font-size:12px;background:#f59e0b;color:#fff;padding:2px 6px;border-radius:6px;font-weight:600}
+.b-dup-tag.soft{background:#fde68a;color:#92400e}
+.b-dup-note{font-size:12px;color:#92400e;margin-bottom:6px}
 .b-fields{display:flex;gap:6px;align-items:center}
 .b-fields input{font-size:15px;padding:8px}
 .b-cur{font-weight:700;font-size:14px;color:#374151;white-space:nowrap}
+.dd-grp{border:1px solid #e5e7eb;border-radius:10px;padding:10px;margin-bottom:10px;background:#fff}
+.dd-grp.exact{background:#fef3c7;border-color:#f59e0b}
+.dd-grp.soft{background:#fffbeb;border-color:#fcd34d}
+.dd-title{font-size:13px;font-weight:700;color:#92400e;margin-bottom:6px}
+.dd-item{display:flex;align-items:center;gap:8px;padding:6px 0;border-top:1px solid rgba(0,0,0,.06);font-size:14px}
+.dd-item:first-of-type{border-top:0}
+.dd-item input[type=checkbox]{width:18px;height:18px;margin:0;flex:0 0 auto}
+.dd-keep{font-size:11px;background:#eaf1df;color:#1f2a12;padding:2px 6px;border-radius:6px;font-weight:700;flex:0 0 auto}
 </style>
 </head>
 <body>
@@ -99,6 +110,15 @@ h3{margin:0 0 6px;font-size:16px}
  </section>
  <!-- 明細 -->
  <section id="p-list" class="hide">
+  <button class="sec" id="btnDedup" style="margin-bottom:10px">整理重複</button>
+  <div class="card hide" id="dedupCard">
+   <h3>整理重複</h3>
+   <div id="dedupBody"></div>
+   <div class="row" id="dedupActions" style="margin-top:10px">
+    <button class="red" id="dedupDel">刪除勾選的 0 筆</button>
+    <button class="sec" id="dedupCancel">取消</button>
+   </div>
+  </div>
   <div class="card"><div id="listBox"></div></div>
   <button id="btnXlsx">匯出這趟旅程 Excel</button>
   <button class="sec" id="btnXlsxAll" style="margin-top:8px">匯出全部旅程 Excel（每趟一個分頁）</button>
@@ -206,7 +226,7 @@ function renderTrips(){
  $("tripSel").innerHTML=S.trips.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("");
  $("tripSel").value=S.cur;
 }
-$("tripSel").onchange=()=>{S.cur=+$("tripSel").value;save();lastCur=lastPayer=null;clearForm();show(curPage);};
+$("tripSel").onchange=()=>{S.cur=+$("tripSel").value;save();lastCur=lastPayer=null;closeDedupCard();clearForm();show(curPage);};
 
 /* ---------- 記帳表單 ---------- */
 function refreshDT(){if(editId||dirtyDT)return;$("fDate").value=nowD();$("fTime").value=nowT();}
@@ -255,7 +275,7 @@ $("fSave").onclick=()=>{
   let sum=0;who.forEach(m=>{const v=parseFloat(customVals[m]||0)||0;split[m]=r2(v);sum+=v;});
   if(Math.abs(sum-amt)>0.01){msg.textContent=`各人金額加總 ${fmt(sum)}，與總金額 ${fmt(amt)} 不符`;return;}
  }
- const e={id:editId||Date.now(),date:$("fDate").value||nowD(),time:$("fTime").value||nowT(),cur:$("fCur").value,item,amount:r2(amt),payer:$("fPayer").value,split};
+ const e={id:editId||Date.now(),date:$("fDate").value||nowD(),time:$("fTime").value||"",cur:$("fCur").value,item,amount:r2(amt),payer:$("fPayer").value,split};
  lastCur=e.cur;lastPayer=e.payer;
  if(editId){const i=t.expenses.findIndex(x=>x.id===editId);t.expenses[i]=e;}else t.expenses.push(e);
  save();queue({t:"put",trip:t.id,e});const wasEdit=!!editId;clearForm();
@@ -286,12 +306,139 @@ function editExp(id){
 
 /* ---------- 明細 ---------- */
 const sortKey=e=>e.date+" "+(e.time||"00:00");
+function normItemName(s){return String(s||"").normalize("NFKC").trim().toLowerCase().replace(/\s+/g,"");}
+function fmtMmDd(dateStr){const m=/^\d{4}-(\d{2})-(\d{2})$/.exec(dateStr||"");return m?`${m[1]}/${m[2]}`:(dateStr||"");}
+function isConfirmedDupPair(a,b){
+ if(a.date!==b.date||a.cur!==b.cur||Math.abs((+a.amount)-(+b.amount))>=0.005)return false;
+ if(a.time&&b.time&&a.time===b.time)return true;
+ const na=normItemName(a.item),nb=normItemName(b.item);
+ return !!(na&&na===nb);
+}
+function isSameDayAmountPair(a,b){
+ return a.date===b.date&&a.cur===b.cur&&Math.abs((+a.amount)-(+b.amount))<0.005;
+}
 function renderList(){
  const L=[...T().expenses].sort((a,b)=>sortKey(a)===sortKey(b)?b.id-a.id:(sortKey(a)<sortKey(b)?1:-1));
  if(!L.length){$("listBox").innerHTML='<p class="muted">這趟旅程還沒有任何記錄</p>';return;}
- $("listBox").innerHTML=L.map(e=>`<div class="item" data-id="${e.id}"><div class="t"><span>${esc(e.item)}</span><span>${esc(e.cur)} ${fmt(e.amount)}</span></div><div class="s">${e.date} ${e.time||""}｜${esc(e.payer)} 先付｜分攤：${Object.keys(e.split).map(esc).join("、")}</div></div>`).join("");
+ $("listBox").innerHTML=L.map(e=>`<div class="item" data-id="${e.id}"><div class="t"><span>${esc(e.item)}</span><span>${esc(e.cur)} ${fmt(e.amount)}</span></div><div class="s">${e.time?`${esc(e.date)} ${esc(e.time)}`:esc(e.date)}｜${esc(e.payer)} 先付｜分攤：${Object.keys(e.split).map(esc).join("、")}</div></div>`).join("");
  $("listBox").querySelectorAll(".item").forEach(d=>d.onclick=()=>editExp(+d.dataset.id));
 }
+
+/* ---------- 整理重複 (7.12-B2) ---------- */
+function closeDedupCard(){
+ $("dedupCard").classList.add("hide");
+ $("dedupBody").innerHTML="";
+ $("dedupDel").dataset.ask="0";
+}
+function resetDedupDelBtn(){
+ const n=$("dedupBody").querySelectorAll('input[type="checkbox"]:checked').length;
+ $("dedupDel").dataset.ask="0";
+ $("dedupDel").textContent=`刪除勾選的 ${n} 筆`;
+ $("dedupDel").disabled=n===0;
+}
+function findDedupGroups(expenses){
+ const buckets=new Map();
+ expenses.forEach(e=>{
+  const key=`${e.date}|${e.cur}|${r2(e.amount).toFixed(2)}`;
+  if(!buckets.has(key))buckets.set(key,[]);
+  buckets.get(key).push(e);
+ });
+ const exactGroups=[],softGroups=[];
+ buckets.forEach(list=>{
+  if(list.length<2)return;
+  const sorted=[...list].sort((a,b)=>a.id-b.id);
+  const parent=sorted.map((_,i)=>i);
+  const find=x=>parent[x]===x?x:(parent[x]=find(parent[x]));
+  const unite=(a,b)=>{const ra=find(a),rb=find(b);if(ra!==rb)parent[rb]=ra;};
+  for(let i=0;i<sorted.length;i++){
+   for(let j=i+1;j<sorted.length;j++){
+    if(isConfirmedDupPair(sorted[i],sorted[j]))unite(i,j);
+   }
+  }
+  const comp=new Map();
+  sorted.forEach((e,i)=>{const r=find(i);if(!comp.has(r))comp.set(r,[]);comp.get(r).push(e);});
+  const inExact=new Set();
+  comp.forEach(g=>{
+   if(g.length>=2){
+    exactGroups.push(g);
+    g.forEach(e=>inExact.add(e.id));
+   }
+  });
+  if(comp.size>=2){
+   const representatives=[...comp.values()].map(g=>g[0]);
+   if(representatives.length>=2)softGroups.push(representatives);
+  }
+ });
+ return {exactGroups,softGroups};
+}
+function openDedupCard(){
+ const t=T();
+ const {exactGroups,softGroups}=findDedupGroups(t.expenses);
+ const body=$("dedupBody");
+ body.innerHTML="";
+ $("dedupCard").classList.remove("hide");
+ if(!exactGroups.length&&!softGroups.length){
+  body.innerHTML='<p class="muted">這趟旅程沒有發現重複或同日同金額的帳目。</p>';
+  $("dedupDel").classList.add("hide");
+  $("dedupCancel").textContent="關閉";
+  return;
+ }
+ $("dedupDel").classList.remove("hide");
+ $("dedupCancel").textContent="取消";
+ const makeGroupEl=(grp,isExact,idx)=>{
+  const div=document.createElement("div");
+  div.className="dd-grp "+(isExact?"exact":"soft");
+  const title=document.createElement("div");
+  title.className="dd-title";
+  const head=grp[0];
+  title.textContent=(isExact?`確定重複 #${idx+1}`:`只是同日同金額 #${idx+1}`)+`（${head.date}｜${head.cur} ${fmt(head.amount)}）`;
+  div.appendChild(title);
+  grp.forEach((e,ei)=>{
+   const row=document.createElement("label");
+   row.className="dd-item";
+   if(isExact&&ei===0){
+    const keep=document.createElement("span");
+    keep.className="dd-keep";
+    keep.textContent="保留";
+    row.appendChild(keep);
+   }else{
+    const cb=document.createElement("input");
+    cb.type="checkbox";
+    cb.value=String(e.id);
+    cb.checked=isExact;
+    cb.onchange=resetDedupDelBtn;
+    row.appendChild(cb);
+   }
+   const info=document.createElement("span");
+   const dtStr=e.time?`${e.date} ${e.time}`:e.date;
+   info.textContent=`${dtStr}｜${e.item}｜${e.payer} 先付`;
+   row.appendChild(info);
+   div.appendChild(row);
+  });
+  return div;
+ };
+ exactGroups.forEach((g,i)=>body.appendChild(makeGroupEl(g,true,i)));
+ softGroups.forEach((g,i)=>body.appendChild(makeGroupEl(g,false,i)));
+ resetDedupDelBtn();
+}
+$("btnDedup").onclick=openDedupCard;
+$("dedupCancel").onclick=closeDedupCard;
+$("dedupDel").onclick=()=>{
+ const cbs=[...$("dedupBody").querySelectorAll('input[type="checkbox"]:checked')];
+ if(!cbs.length)return;
+ if($("dedupDel").dataset.ask!=="1"){
+  $("dedupDel").dataset.ask="1";
+  $("dedupDel").textContent=`再按一次確認刪除 ${cbs.length} 筆`;
+  return;
+ }
+ const t=T();
+ const delIds=new Set(cbs.map(c=>+c.value));
+ t.expenses=t.expenses.filter(x=>!delIds.has(x.id));
+ delIds.forEach(id=>queue({t:"del",trip:t.id,id}));
+ save();
+ closeDedupCard();
+ renderList();
+};
 
 /* ---------- 結算 ---------- */
 const rateOf=(t,c)=>c===t.base?1:parseFloat(t.rates[c]);
@@ -567,7 +714,7 @@ function renderBatchCard(infoText,warnings){
  listEl.innerHTML="";
  batchRows.forEach((row,idx)=>{
   const div=document.createElement("div");
-  div.className="b-row"+(row.dup?" dup":"");
+  div.className="b-row"+(row.dupType==="exact"?" dup":row.dupType==="warn"?" dup-warn":"");
   const top=document.createElement("div");
   top.className="b-top";
   const lbl=document.createElement("label");
@@ -575,13 +722,18 @@ function renderBatchCard(infoText,warnings){
   cb.type="checkbox";cb.checked=row.checked;
   cb.onchange=()=>{row.checked=cb.checked;updateBatchSaveBtn();};
   const dtSpan=document.createElement("span");
-  dtSpan.textContent=`${row.date} ${row.time}`;
+  dtSpan.textContent=row.time?`${row.date} ${row.time}`:row.date;
   lbl.appendChild(cb);lbl.appendChild(dtSpan);
   top.appendChild(lbl);
-  if(row.dup){
+  if(row.dupType==="exact"){
    const tag=document.createElement("span");
    tag.className="b-dup-tag";
-   tag.textContent="可能重複";
+   tag.textContent="確定重複";
+   top.appendChild(tag);
+  }else if(row.dupType==="warn"){
+   const tag=document.createElement("span");
+   tag.className="b-dup-tag soft";
+   tag.textContent="同一天有相同金額";
    top.appendChild(tag);
   }
   const fields=document.createElement("div");
@@ -595,7 +747,14 @@ function renderBatchCard(infoText,warnings){
   amtIn.value=row.amt;amtIn.inputMode="decimal";amtIn.placeholder="金額";amtIn.style.flex="1";
   amtIn.oninput=()=>{row.amt=amtIn.value;};
   fields.appendChild(itemIn);fields.appendChild(curSpan);fields.appendChild(amtIn);
-  div.appendChild(top);div.appendChild(fields);
+  div.appendChild(top);
+  if(row.dupNote){
+   const note=document.createElement("div");
+   note.className="b-dup-note";
+   note.textContent=row.dupNote;
+   div.appendChild(note);
+  }
+  div.appendChild(fields);
   listEl.appendChild(div);
  });
  $("bPayer").innerHTML=t.members.map(m=>`<option>${esc(m)}</option>`).join("");
@@ -625,7 +784,7 @@ $("bSave").onclick=()=>{
   const split={};
   const each=r2(amt/who.length);let sum=0;
   who.forEach((m,i)=>{const v=i===who.length-1?r2(amt-sum):each;split[m]=v;sum+=v;});
-  const e={id:baseId+idx,date:r.date||nowD(),time:r.time||nowT(),cur:r.cur,item:String(r.item).trim().slice(0,60),amount:amt,payer,split};
+  const e={id:baseId+idx,date:r.date||nowD(),time:r.time||"",cur:r.cur,item:String(r.item).trim().slice(0,60),amount:amt,payer,split};
   t.expenses.push(e);
   lastCur=e.cur;lastPayer=e.payer;
   queue({t:"put",trip:t.id,e});
@@ -685,11 +844,17 @@ function applyBatchPrefill(rawHash){
   const rawDate=String(raw.date??"").trim();
   const rawTime=String(raw.time??"").trim();
   const date=isValidDateStr(rawDate)?rawDate:nowD();
-  const time=/^([01]\d|2[0-3]):([0-5]\d)$/.test(rawTime)?rawTime:nowT();
+  const time=rawTime&&/^([01]\d|2[0-3]):([0-5]\d)$/.test(rawTime)?rawTime:"";
   const item=String(raw.item??"").trim().slice(0,60);
   const amtNum=r2(parseFloat(rawAmt));
-  const dup=t.expenses.some(e=>e.date===date&&e.cur===cur&&Math.abs(e.amount-amtNum)<0.005);
-  validRows.push({date,time,cur,amt:rawAmt,item,dup,checked:!dup});
+  const cand={date,time,cur,amount:amtNum,item};
+  const exactMatch=t.expenses.find(e=>isConfirmedDupPair(cand,e));
+  const softMatch=exactMatch?null:t.expenses.find(e=>isSameDayAmountPair(cand,e));
+  const dupType=exactMatch?"exact":(softMatch?"warn":"none");
+  const dupNote=exactMatch
+   ?`與明細中 ${fmtMmDd(exactMatch.date)}${exactMatch.time?" "+exactMatch.time:""} 的 ${exactMatch.item} 相同`
+   :(softMatch?`提醒：明細中 ${fmtMmDd(softMatch.date)} 已有同金額帳目（${softMatch.item}）`:"");
+  validRows.push({date,time,cur,amt:rawAmt,item,dupType,dupNote,checked:dupType!=="exact"});
  });
  if(addedCurs.length){
   buildForm();
@@ -702,8 +867,12 @@ function applyBatchPrefill(rawHash){
   return;
  }
  batchRows=validRows;
- const dupCount=validRows.filter(r=>r.dup).length;
- const info=`📷 從收據掃描帶入 ${validRows.length} 筆`+(dupCount?`（其中 ${dupCount} 筆可能重複，預設不勾選）`:"")+"，請確認後按儲存";
+ const exactCount=validRows.filter(r=>r.dupType==="exact").length;
+ const warnCount=validRows.filter(r=>r.dupType==="warn").length;
+ const extra=[];
+ if(exactCount)extra.push(`${exactCount} 筆確定重複，預設不勾選`);
+ if(warnCount)extra.push(`${warnCount} 筆同日同金額提醒`);
+ const info=`📷 從收據掃描帶入 ${validRows.length} 筆`+(extra.length?`（${extra.join("；")}）`:"")+"，請確認後按儲存";
  renderBatchCard(info,warnings);
 }
 function applyPrefillFromHash(){
@@ -741,7 +910,13 @@ function applyPrefillFromHash(){
  const rawDate=(p.get("date")||"").trim();
  const rawTime=(p.get("time")||"").trim();
  $("fDate").value=isValidDateStr(rawDate)?rawDate:nowD();
- $("fTime").value=/^([01]\d|2[0-3]):([0-5]\d)$/.test(rawTime)?rawTime:nowT();
+ if(!rawTime){
+  $("fTime").value="";
+ }else if(/^([01]\d|2[0-3]):([0-5]\d)$/.test(rawTime)){
+  $("fTime").value=rawTime;
+ }else{
+  $("fTime").value="";
+ }
  dirtyDT=true;
  $("fAmt").value=rawAmt;
  $("fItem").value=(p.get("item")||"").trim().slice(0,60);

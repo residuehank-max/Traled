@@ -4,9 +4,8 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1">
-<meta name="theme-color" content="#F9F8F6" media="(prefers-color-scheme: light)">
-<meta name="theme-color" content="#141210" media="(prefers-color-scheme: dark)">
-<script>try{var th=localStorage.getItem("travel-ledger-theme");if(th==="light"||th==="dark")document.documentElement.setAttribute("data-theme",th);}catch(e){}</script>
+<meta name="theme-color" id="metaTheme" content="#F9F8F6">
+<script>try{var th=localStorage.getItem("travel-ledger-theme")||"light";if(th==="light"||th==="dark")document.documentElement.setAttribute("data-theme",th);}catch(e){}</script>
 <title>出國記帳</title>
 <style>
 /* 介面設計規範：溫潤紙感（lvyou-jizhang/設計規範-溫潤紙感.md）。顏色一律使用下列變數 */
@@ -205,7 +204,7 @@ h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:6px}
     <button class="sec" data-th="light">淺色</button>
     <button class="sec" data-th="dark">深色</button>
    </div>
-   <p class="muted">只影響這支手機，不會同步給旅伴。</p>
+   <p class="muted">預設為淺色。只影響這支手機，不會同步給旅伴。</p>
   </div>
   <div class="card">
    <h3>手動備份</h3>
@@ -1000,9 +999,10 @@ const THK="travel-ledger-theme";
 function applyTheme(v){
  if(v==="light"||v==="dark")document.documentElement.setAttribute("data-theme",v);else document.documentElement.removeAttribute("data-theme");
  document.querySelectorAll("#themeSeg button").forEach(b=>b.classList.toggle("on",b.dataset.th===(v||"auto")));
+ const dk=v==="dark"||(v==="auto"&&window.matchMedia&&matchMedia("(prefers-color-scheme: dark)").matches);const mt=document.getElementById("metaTheme");if(mt)mt.setAttribute("content",dk?"#141210":"#F9F8F6");
 }
-document.querySelectorAll("#themeSeg button").forEach(b=>b.onclick=()=>{const v=b.dataset.th;try{if(v==="auto")localStorage.removeItem(THK);else localStorage.setItem(THK,v);}catch(e){}applyTheme(v);});
-try{applyTheme(localStorage.getItem(THK)||"auto");}catch(e){applyTheme("auto");}
+document.querySelectorAll("#themeSeg button").forEach(b=>b.onclick=()=>{const v=b.dataset.th;try{localStorage.setItem(THK,v);}catch(e){}applyTheme(v);});
+try{applyTheme(localStorage.getItem(THK)||"light");}catch(e){applyTheme("light");}
 
 /* ---------- 啟動 ---------- */
 renderTrips();clearForm();status();

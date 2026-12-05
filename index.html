@@ -61,11 +61,34 @@ nav button.nav-scan:active .scan-fab{transform:scale(.95)}
 .b-app-dt{display:flex;gap:6px;margin-bottom:6px}
 .b-app-dt input,.b-app-dt select{font-size:14px;padding:7px 8px;min-width:0}
 .b-app-dt input[type=date]{flex:1.25}
-.b-app-dt input[type=time]{flex:1}
+.b-app-dt input.b-time-in{flex:.85;font-variant-numeric:tabular-nums}
 .b-app-row2{display:flex;gap:6px;margin-bottom:6px}
-.b-app-row2 input{flex:1.8;font-size:15px;padding:8px}
-.b-app-row2 select.b-row-payer{flex:1;font-size:14px;padding:8px 6px}
+.b-app-row2 input{flex:1;font-size:15px;padding:8px}
 .b-fields select.b-cur-sel{width:auto;flex:0 0 84px;font-size:14px;padding:8px 6px;font-weight:600}
+.b-def-card{border:1px solid var(--border-subtle);border-radius:var(--radius-control);background:var(--bg-page);margin-bottom:10px;overflow:hidden}
+.b-def-head{width:100%;background:none;border:0;color:var(--text-primary);padding:10px 12px;display:flex;align-items:center;justify-content:space-between;gap:8px;font-size:14px;font-weight:600;text-align:left;border-radius:0}
+.b-def-head:hover{background:color-mix(in srgb,var(--accent) 5%,transparent)}
+.b-def-head .b-def-act{color:var(--accent);font-size:13px;white-space:nowrap;flex:0 0 auto}
+.b-def-body{padding:0 12px 12px;border-top:1px solid var(--border-subtle)}
+.b-def-status{font-size:12px;color:var(--text-muted);margin-top:8px}
+.b-split-sum{width:100%;margin-top:8px;padding:7px 10px;background:var(--bg-page);border:1px solid var(--border-subtle);border-radius:var(--radius-control);color:var(--text-muted);font-size:13px;font-weight:500;display:flex;align-items:center;justify-content:space-between;gap:6px;text-align:left}
+.b-split-sum:hover{background:color-mix(in srgb,var(--accent) 6%,transparent);color:var(--text-primary)}
+.b-split-sum.invalid{border-color:color-mix(in srgb,var(--danger) 45%,transparent);background:color-mix(in srgb,var(--danger) 6%,transparent);color:var(--danger)}
+.b-split-sum-txt{flex:1;min-width:0;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b-custom-tag{display:inline-block;margin-left:4px;font-size:11px;font-weight:700;color:var(--accent);background:color-mix(in srgb,var(--accent) 12%,transparent);padding:1px 5px;border-radius:4px}
+.b-err-tag{font-size:12px;font-weight:700;color:var(--danger);background:color-mix(in srgb,var(--danger) 10%,transparent);border:1px solid color-mix(in srgb,var(--danger) 30%,transparent);padding:1px 6px;border-radius:6px}
+.b-split-panel{margin-top:8px;padding:10px;border:1px solid var(--border-subtle);border-radius:var(--radius-control);background:var(--bg-page)}
+.b-split-panel label{margin:8px 0 4px}
+.b-split-panel label:first-child{margin-top:0}
+.b-cu-row{display:flex;align-items:center;gap:8px;margin-top:6px}
+.b-cu-row span{flex:0 0 72px;font-size:14px;color:var(--text-primary);overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.b-cu-row input{flex:1;font-size:15px;padding:7px 9px;font-variant-numeric:tabular-nums}
+.b-cu-stat{font-size:13px;font-weight:600;margin-top:8px;font-variant-numeric:tabular-nums}
+.b-cu-stat.ok{color:var(--ok)}
+.b-cu-stat.bad{color:var(--danger)}
+.b-reset-link{background:none;border:0;color:var(--accent);font-size:13px;font-weight:600;width:auto;padding:4px 0;margin-top:8px;text-decoration:underline}
+.b-reset-link:hover{background:none;color:var(--accent-hover)}
+.b-amt-warn{font-size:12px;color:var(--danger);font-weight:600;margin-top:4px}
 .b-skel{border:1px dashed var(--border-subtle);border-radius:var(--radius-control);padding:12px;margin-bottom:8px;background:var(--bg-page);display:flex;gap:10px;align-items:center}
 .b-skel-thumb{width:56px;height:72px;border-radius:8px;background:var(--border-subtle);opacity:.6;flex:0 0 56px}
 .b-skel-lines{flex:1;display:flex;flex-direction:column;gap:8px}
@@ -136,10 +159,27 @@ h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:6px}
    <h3><svg class="ic" width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M3 7V5a2 2 0 0 1 2-2h2"/><path d="M17 3h2a2 2 0 0 1 2 2v2"/><path d="M21 17v2a2 2 0 0 1-2 2h-2"/><path d="M7 21H5a2 2 0 0 1-2-2v-2"/><path d="M7 12h10"/></svg>批次帶入確認</h3>
    <div id="batchInfo" class="info"></div>
    <div id="batchWarn" class="warn hide"></div>
+   <div class="b-def-card" id="batchDefCard">
+    <button type="button" class="b-def-head" id="bDefToggle">
+     <span id="bDefSummary">預設：</span>
+     <span class="b-def-act" id="bDefAct">▸ 修改</span>
+    </button>
+    <div class="b-def-body hide" id="bDefBody">
+     <label>誰先付錢</label>
+     <select id="bDefPayer"></select>
+     <label>分攤方式</label>
+     <div class="seg" id="bDefModeSeg">
+      <button type="button" class="sec on" data-dm="eq">平均分</button>
+      <button type="button" class="sec" data-dm="self">只算付款人</button>
+     </div>
+     <div id="bDefWhoWrap">
+      <label>誰要分攤（預設全選）</label>
+      <div class="chk" id="bDefWho"></div>
+     </div>
+     <div class="b-def-status" id="bDefStatus"></div>
+    </div>
+   </div>
    <div id="batchList"></div>
-   <label>共用設定：誰先付錢</label><select id="bPayer"></select>
-   <label>共用設定：誰要分攤（平均分）</label>
-   <div class="chk" id="bWho"></div>
    <div class="msg" id="bMsg"></div>
    <div class="row" style="margin-top:10px">
     <button id="bSave">儲存勾選的 0 筆</button>
@@ -804,8 +844,99 @@ const IC_CONF={
  danger:'<svg class="ic" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><circle cx="12" cy="12" r="10"/><path d="m15 9-6 6"/><path d="m9 9 6 6"/></svg>'
 };
 const CONF_LBL={ok:"已核對",warn:"請確認",danger:"需核對"};
+const BDEF_KEY="travel-ledger-batch-def-v1";
 let batchRows=[],batchAppMode=false,batchSkeletonCount=0,batchProcessing=false;
+let batchDef=null,batchDefExpanded=false,expandedBatchIdx=-1;
+let batchInfoText="",batchWarnings=[];
 let undoSnapshot=null,undoTimer=null;
+function normalizeTime24(v){
+ const s=String(v||"").trim();
+ if(!s)return "";
+ const m4=/^([01]\d|2[0-3])([0-5]\d)$/.exec(s);
+ if(m4)return m4[1]+":"+m4[2];
+ const mColon=/^(\d{1,2}):([0-5]\d)$/.exec(s);
+ if(mColon){const h=+mColon[1];if(h>=0&&h<=23)return pad(h)+":"+mColon[2];}
+ return s;
+}
+function loadBatchDef(t){
+ let all={};
+ try{all=JSON.parse(localStorage.getItem(BDEF_KEY)||"{}")||{};}catch(e){}
+ const saved=all[String(t.id)];
+ const members=t.members||[];
+ const defPayer=(saved&&members.includes(saved.payer))?saved.payer:((lastPayer&&members.includes(lastPayer))?lastPayer:(members[0]||""));
+ const defMode=(saved&&(saved.mode==="eq"||saved.mode==="self"))?saved.mode:"eq";
+ let defWho=Array.isArray(saved&&saved.who)?saved.who.filter(m=>members.includes(m)):[];
+ if(!defWho.length)defWho=[...members];
+ return {payer:defPayer,mode:defMode,who:defWho};
+}
+function saveBatchDef(t,def){
+ try{
+  const all=JSON.parse(localStorage.getItem(BDEF_KEY)||"{}")||{};
+  all[String(t.id)]={payer:def.payer,mode:def.mode,who:def.who};
+  localStorage.setItem(BDEF_KEY,JSON.stringify(all));
+ }catch(e){}
+}
+function applyDefToRow(row,def){
+ row.payer=def.payer;
+ row.splitMode=def.mode;
+ row.splitWho=def.mode==="self"?[def.payer]:[...def.who];
+ row.customVals={};
+ row.isCustomSplit=false;
+ row.amtChanged=false;
+}
+function cloneBatchRows(rows){
+ return rows.map(r=>Object.assign({},r,{
+  notes:Array.isArray(r.notes)?[...r.notes]:[],
+  splitWho:Array.isArray(r.splitWho)?[...r.splitWho]:[],
+  customVals:Object.assign({},r.customVals||{})
+ }));
+}
+function getRowSplitCheck(row){
+ const amtStr=String(row.amt??"").trim();
+ const amtOk=/^\d+(?:\.\d{1,2})?$/.test(amtStr)&&parseFloat(amtStr)>0;
+ const amt=amtOk?r2(parseFloat(amtStr)):0;
+ const who=row.splitMode==="self"?[row.payer]:(Array.isArray(row.splitWho)?row.splitWho:[]);
+ if(!who.length)return {ok:false,reason:"請至少選一位分攤的人",sum:0,diff:amt,amt,amtOk};
+ if(row.splitMode==="cu"){
+  let sum=0;
+  who.forEach(m=>{sum+=(parseFloat((row.customVals||{})[m]||0)||0);});
+  sum=r2(sum);
+  const diff=r2(amt-sum);
+  if(!amtOk||Math.abs(diff)>0.01){
+   const reason=row.amtChanged?"金額已變，請重新確認分攤":(diff>0?`還差 ${fmt(diff)}`:`多出 ${fmt(-diff)}`);
+   return {ok:false,reason,sum,diff,amt,amtOk};
+  }
+  return {ok:true,reason:"",sum,diff:0,amt,amtOk};
+ }
+ return {ok:amtOk,reason:amtOk?"":"金額格式不正確",sum:amt,diff:0,amt,amtOk};
+}
+function computeRowSplitObj(row){
+ const amt=r2(parseFloat(String(row.amt).trim()));
+ const who=row.splitMode==="self"?[row.payer]:row.splitWho;
+ const split={};
+ if(row.splitMode==="cu"){
+  who.forEach(m=>{split[m]=r2(parseFloat((row.customVals||{})[m]||0)||0);});
+ }else{
+  const each=r2(amt/who.length);let sum=0;
+  who.forEach((m,i)=>{const v=i===who.length-1?r2(amt-sum):each;split[m]=v;sum+=v;});
+ }
+ return split;
+}
+function formatDefSummary(def){
+ if(def.mode==="self")return `預設：${def.payer}先付｜只算${def.payer}`;
+ return `預設：${def.payer}先付｜${def.who.join("、")} 平均分`;
+}
+function formatRowSplitSummary(row){
+ if(row.splitMode==="self")return `${row.payer}先付｜只算${row.payer}`;
+ if(row.splitMode==="cu"){
+  const parts=(row.splitWho||[]).map(m=>{
+   const v=parseFloat((row.customVals||{})[m]||0)||0;
+   return `${m} ${fmt(v)}`;
+  });
+  return `${row.payer}先付｜${parts.join("、")||"未設定分攤"}`;
+ }
+ return `${row.payer}先付｜${(row.splitWho||[]).join("、")||"未選分攤人"} 平均分`;
+}
 function hideUndoBar(){
  if(undoTimer){clearTimeout(undoTimer);undoTimer=null;}
  undoSnapshot=null;
@@ -832,16 +963,21 @@ if($("undoBtn"))$("undoBtn").onclick=()=>{
  batchAppMode=snap.appMode;
  batchSkeletonCount=0;
  batchProcessing=false;
+ batchDef=snap.def||loadBatchDef(t);
+ batchDefExpanded=false;
+ expandedBatchIdx=-1;
  batchRows=snap.rows;
  show("add");
  renderBatchCard(snap.infoText,snap.warnings);
 };
 function closeBatchCard(){
  batchRows=[];batchAppMode=false;batchSkeletonCount=0;batchProcessing=false;
+ batchDef=null;batchDefExpanded=false;expandedBatchIdx=-1;
  $("batchCard").classList.add("hide");
  $("singleCard").classList.remove("hide");
  $("batchList").innerHTML="";
  $("batchWarn").textContent="";$("batchWarn").classList.add("hide");
+ $("bDefStatus").textContent="";
  $("bMsg").textContent="";
 }
 function isValidDateStr(s){
@@ -878,37 +1014,80 @@ function updateBatchSaveBtn(){
   $("bSave").disabled=n===0;
  }
 }
-function syncBatchRowPayers(){
- if(!batchAppMode)return;
- const sharedPayer=$("bPayer").value;
- batchRows.forEach(r=>{if(!r.customPayer)r.payer=sharedPayer;});
- $("batchList").querySelectorAll("select.b-row-payer").forEach((sel,i)=>{
-  const r=batchRows[i];
-  if(r&&!r.customPayer)sel.value=sharedPayer;
- });
-}
-$("bPayer").onchange=syncBatchRowPayers;
-function renderBatchCard(infoText,warnings){
+function renderBatchDefCard(statusMsg){
  const t=T();
+ if(!batchDef)batchDef=loadBatchDef(t);
+ $("bDefSummary").textContent=formatDefSummary(batchDef);
+ $("bDefAct").textContent=batchDefExpanded?"▾ 收合":"▸ 修改";
+ $("bDefBody").classList.toggle("hide",!batchDefExpanded);
+ $("bDefPayer").innerHTML=t.members.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join("");
+ $("bDefPayer").value=batchDef.payer;
+ $("bDefModeSeg").querySelectorAll("button").forEach(b=>b.classList.toggle("on",b.dataset.dm===batchDef.mode));
+ $("bDefWhoWrap").classList.toggle("hide",batchDef.mode!=="eq");
+ $("bDefWho").innerHTML=t.members.map((m,i)=>{
+  const on=batchDef.who.includes(m);
+  return `<label class="${on?"sel":""}"><input type="checkbox" value="${i}"${on?" checked":""}>${esc(m)}</label>`;
+ }).join("");
+ $("bDefWho").querySelectorAll("input").forEach(c=>c.onchange=()=>{
+  const picked=[...$("bDefWho").querySelectorAll("input:checked")].map(x=>t.members[+x.value]);
+  if(!picked.length){c.checked=true;return;}
+  c.parentNode.classList.toggle("sel",c.checked);
+  batchDef.who=picked;
+  onBatchDefChanged();
+ });
+ if(typeof statusMsg==="string")$("bDefStatus").textContent=statusMsg;
+}
+function onBatchDefChanged(){
+ const t=T();
+ saveBatchDef(t,batchDef);
+ let applied=0,skipped=0;
+ batchRows.forEach(r=>{
+  if(r.isCustomSplit)skipped++;
+  else{applyDefToRow(r,batchDef);applied++;}
+ });
+ const msg=skipped>0?`已套用到 ${applied} 筆，${skipped} 筆有個別設定未變更`:`已套用到 ${applied} 筆`;
+ renderBatchDefCard(msg);
+ renderBatchRowsOnly();
+}
+$("bDefToggle").onclick=()=>{batchDefExpanded=!batchDefExpanded;renderBatchDefCard();};
+$("bDefPayer").onchange=()=>{
+ batchDef.payer=$("bDefPayer").value;
+ onBatchDefChanged();
+};
+$("bDefModeSeg").querySelectorAll("button").forEach(b=>b.onclick=()=>{
+ batchDef.mode=b.dataset.dm;
+ onBatchDefChanged();
+});
+function renderBatchCard(infoText,warnings){
+ batchInfoText=infoText;
+ batchWarnings=Array.isArray(warnings)?warnings:[];
+ const t=T();
+ if(!batchDef)batchDef=loadBatchDef(t);
  $("singleCard").classList.add("hide");
  $("batchCard").classList.remove("hide");
- $("batchInfo").textContent=infoText;
- if(warnings.length){
-  $("batchWarn").textContent=warnings.join("；");
+ $("batchInfo").textContent=batchInfoText;
+ if(batchWarnings.length){
+  $("batchWarn").textContent=batchWarnings.join("；");
   $("batchWarn").classList.remove("hide");
  }else{
   $("batchWarn").textContent="";
   $("batchWarn").classList.add("hide");
  }
- $("bPayer").innerHTML=t.members.map(m=>`<option>${esc(m)}</option>`).join("");
- if(lastPayer&&t.members.includes(lastPayer))$("bPayer").value=lastPayer;
- const sharedPayer=$("bPayer").value;
+ renderBatchDefCard("");
+ renderBatchRowsOnly();
+ $("bMsg").textContent="";
+ updateBatchSaveBtn();
+}
+function renderBatchRowsOnly(){
+ const t=T();
  const listEl=$("batchList");
  listEl.innerHTML="";
- batchRows.forEach((row)=>{
+ batchRows.forEach((row,idx)=>{
   const div=document.createElement("div");
   div.className="b-row"+(row.dupType==="exact"?" dup":row.dupType==="warn"?" dup-warn":"");
+  div.dataset.bidx=String(idx);
   const isAppRow=!!(window.TraledApp&&batchAppMode);
+  const check=getRowSplitCheck(row);
   let container=div;
   let thumbBtn=null;
   if(isAppRow){
@@ -945,6 +1124,10 @@ function renderBatchCard(infoText,warnings){
    lbl.appendChild(dtSpan);
   }
   top.appendChild(lbl);
+  const errTag=document.createElement("span");
+  errTag.className="b-err-tag"+((!row.locked&&!check.ok)?"":" hide");
+  errTag.textContent="分攤不符";
+  top.appendChild(errTag);
   if(isAppRow&&row.conf&&CONF_LBL[row.conf]){
    const badge=document.createElement("span");
    badge.className="b-conf c-"+row.conf;
@@ -995,6 +1178,34 @@ function renderBatchCard(infoText,warnings){
    note.textContent=row.dupNote;
    container.appendChild(note);
   }
+  let splitSumBtn=null,amtWarnEl=null,cuStatEl=null,resetLinkEl=null;
+  const refreshRowSplitUi=()=>{
+   const chk=getRowSplitCheck(row);
+   if(chk.ok&&row.amtChanged)row.amtChanged=false;
+   errTag.classList.toggle("hide",row.locked||chk.ok);
+   if(splitSumBtn){
+    splitSumBtn.classList.toggle("invalid",!chk.ok);
+    const txtSpan=splitSumBtn.querySelector(".b-split-sum-txt");
+    const baseTxt=formatRowSplitSummary(row)+(row.isCustomSplit?"":"（預設）");
+    txtSpan.innerHTML=esc(baseTxt)+(row.isCustomSplit?'<span class="b-custom-tag">個別</span>':"");
+   }
+   if(amtWarnEl){
+    const showWarn=row.splitMode==="cu"&&row.amtChanged&&!chk.ok;
+    amtWarnEl.classList.toggle("hide",!showWarn);
+   }
+   if(resetLinkEl){
+    resetLinkEl.classList.toggle("hide",!row.isCustomSplit);
+   }
+   if(cuStatEl){
+    if(chk.ok){
+     cuStatEl.className="b-cu-stat ok";
+     cuStatEl.textContent=`合計 ${fmt(chk.sum)}／${fmt(chk.amt)} ✓`;
+    }else{
+     cuStatEl.className="b-cu-stat bad";
+     cuStatEl.textContent=chk.amtOk?`合計 ${fmt(chk.sum)}／${fmt(chk.amt)}（${chk.reason}）`:chk.reason;
+    }
+   }
+  };
   if(isAppRow){
    const allNotes=[...(Array.isArray(row.notes)?row.notes:[])];
    if(row.dupOf&&!allNotes.includes(row.dupOf))allNotes.unshift(row.dupOf);
@@ -1010,8 +1221,10 @@ function renderBatchCard(infoText,warnings){
    dIn.type="date";dIn.value=row.date||nowD();
    dIn.onchange=()=>{row.date=dIn.value||nowD();};
    const tIn=document.createElement("input");
-   tIn.type="time";tIn.value=row.time||"";
-   tIn.onchange=()=>{row.time=tIn.value||"";};
+   tIn.type="text";tIn.className="b-time-in";tIn.inputMode="numeric";tIn.maxLength=5;tIn.placeholder="HH:MM";
+   tIn.value=row.time||"";
+   tIn.oninput=()=>{row.time=tIn.value.trim();};
+   tIn.onblur=()=>{const nt=normalizeTime24(tIn.value);tIn.value=nt;row.time=nt;};
    dtBar.appendChild(dIn);dtBar.appendChild(tIn);
    div.appendChild(dtBar);
    const row2=document.createElement("div");
@@ -1019,14 +1232,7 @@ function renderBatchCard(infoText,warnings){
    const itemIn=document.createElement("input");
    itemIn.value=row.item;itemIn.placeholder="項目";itemIn.maxLength=60;
    itemIn.oninput=()=>{row.item=itemIn.value;};
-   const pSel=document.createElement("select");
-   pSel.className="b-row-payer";
-   pSel.innerHTML=t.members.map(m=>`<option value="${esc(m)}">${esc(m)} 付</option>`).join("");
-   const initPayer=row.payer&&t.members.includes(row.payer)?row.payer:sharedPayer;
-   row.payer=initPayer;
-   pSel.value=initPayer;
-   pSel.onchange=()=>{row.payer=pSel.value;row.customPayer=true;};
-   row2.appendChild(itemIn);row2.appendChild(pSel);
+   row2.appendChild(itemIn);
    div.appendChild(row2);
    const fields=document.createElement("div");
    fields.className="b-fields";
@@ -1040,10 +1246,12 @@ function renderBatchCard(infoText,warnings){
    amtIn.value=row.amt;amtIn.inputMode="decimal";amtIn.placeholder="金額";amtIn.style.flex="1";
    amtIn.oninput=()=>{
     row.amt=amtIn.value;
+    if(row.splitMode==="cu")row.amtChanged=true;
     if(row.locked){
      const s=String(amtIn.value).trim();
      if(/^\d+(?:\.\d{1,2})?$/.test(s)&&parseFloat(s)>0)unlockRow();
     }
+    refreshRowSplitUi();
    };
    fields.appendChild(curSel);fields.appendChild(amtIn);
    div.appendChild(fields);
@@ -1057,10 +1265,108 @@ function renderBatchCard(infoText,warnings){
    curSpan.className="b-cur";curSpan.textContent=row.cur;
    const amtIn=document.createElement("input");
    amtIn.value=row.amt;amtIn.inputMode="decimal";amtIn.placeholder="金額";amtIn.style.flex="1";
-   amtIn.oninput=()=>{row.amt=amtIn.value;};
+   amtIn.oninput=()=>{
+    row.amt=amtIn.value;
+    if(row.splitMode==="cu")row.amtChanged=true;
+    refreshRowSplitUi();
+   };
    fields.appendChild(itemIn);fields.appendChild(curSpan);fields.appendChild(amtIn);
    div.appendChild(fields);
   }
+  amtWarnEl=document.createElement("div");
+  amtWarnEl.className="b-amt-warn"+((row.splitMode==="cu"&&row.amtChanged&&!check.ok)?"":" hide");
+  amtWarnEl.textContent="金額已變，請重新確認分攤";
+  div.appendChild(amtWarnEl);
+  splitSumBtn=document.createElement("button");
+  splitSumBtn.type="button";
+  splitSumBtn.className="b-split-sum"+(check.ok?"":" invalid");
+  const isOpen=expandedBatchIdx===idx;
+  splitSumBtn.innerHTML='<span class="b-split-sum-txt"></span><span>'+(isOpen?"▾":"▸")+'</span>';
+  splitSumBtn.onclick=()=>{
+   expandedBatchIdx=(expandedBatchIdx===idx)?-1:idx;
+   renderBatchRowsOnly();
+  };
+  div.appendChild(splitSumBtn);
+  if(isOpen){
+   const panel=document.createElement("div");
+   panel.className="b-split-panel";
+   const lPayer=document.createElement("label");lPayer.textContent="誰先付錢";panel.appendChild(lPayer);
+   const pSel=document.createElement("select");
+   pSel.innerHTML=t.members.map(m=>`<option value="${esc(m)}">${esc(m)}</option>`).join("");
+   pSel.value=row.payer;
+   pSel.onchange=()=>{
+    row.payer=pSel.value;
+    row.isCustomSplit=true;
+    if(row.splitMode==="self")row.splitWho=[row.payer];
+    refreshRowSplitUi();
+   };
+   panel.appendChild(pSel);
+   const lWho=document.createElement("label");lWho.textContent="誰要分攤（可多選）";panel.appendChild(lWho);
+   const whoDiv=document.createElement("div");whoDiv.className="chk";
+   const activeWho=row.splitMode==="self"?[row.payer]:row.splitWho;
+   whoDiv.innerHTML=t.members.map((m,mi)=>{
+    const on=activeWho.includes(m);
+    return `<label class="${on?"sel":""}"><input type="checkbox" value="${mi}"${on?" checked":""}>${esc(m)}</label>`;
+   }).join("");
+   whoDiv.querySelectorAll("input").forEach(c=>c.onchange=()=>{
+    c.parentNode.classList.toggle("sel",c.checked);
+    row.splitWho=[...whoDiv.querySelectorAll("input:checked")].map(x=>t.members[+x.value]);
+    if(row.splitMode==="self")row.splitMode="eq";
+    row.isCustomSplit=true;
+    renderBatchRowsOnly();
+   });
+   panel.appendChild(whoDiv);
+   const seg=document.createElement("div");seg.className="seg";
+   const bEq=document.createElement("button");bEq.type="button";bEq.className="sec"+(row.splitMode!=="cu"?" on":"");bEq.textContent="平均分";
+   const bCu=document.createElement("button");bCu.type="button";bCu.className="sec"+(row.splitMode==="cu"?" on":"");bCu.textContent="自訂各人金額";
+   bEq.onclick=()=>{
+    row.splitMode="eq";
+    if(!row.splitWho.length)row.splitWho=[...t.members];
+    row.amtChanged=false;
+    row.isCustomSplit=true;
+    renderBatchRowsOnly();
+   };
+   bCu.onclick=()=>{
+    row.splitMode="cu";
+    if(!row.splitWho.length)row.splitWho=[...t.members];
+    row.isCustomSplit=true;
+    renderBatchRowsOnly();
+   };
+   seg.appendChild(bEq);seg.appendChild(bCu);
+   panel.appendChild(seg);
+   if(row.splitMode==="cu"){
+    const cuBox=document.createElement("div");
+    (row.splitWho||[]).forEach(m=>{
+     const rDiv=document.createElement("div");rDiv.className="b-cu-row";
+     const sp=document.createElement("span");sp.textContent=m;
+     const inp=document.createElement("input");
+     inp.inputMode="decimal";inp.placeholder="0";inp.dataset.m=m;
+     inp.value=(row.customVals&&row.customVals[m]!==undefined)?row.customVals[m]:"";
+     inp.oninput=()=>{
+      if(!row.customVals)row.customVals={};
+      row.customVals[m]=inp.value;
+      row.isCustomSplit=true;
+      refreshRowSplitUi();
+     };
+     rDiv.appendChild(sp);rDiv.appendChild(inp);
+     cuBox.appendChild(rDiv);
+    });
+    panel.appendChild(cuBox);
+    cuStatEl=document.createElement("div");
+    panel.appendChild(cuStatEl);
+   }
+   resetLinkEl=document.createElement("button");
+   resetLinkEl.type="button";
+   resetLinkEl.className="b-reset-link"+(row.isCustomSplit?"":" hide");
+   resetLinkEl.textContent="恢復預設";
+   resetLinkEl.onclick=()=>{
+    applyDefToRow(row,batchDef);
+    renderBatchRowsOnly();
+   };
+   panel.appendChild(resetLinkEl);
+   div.appendChild(panel);
+  }
+  refreshRowSplitUi();
   listEl.appendChild(div);
  });
  if(window.TraledApp&&batchAppMode&&batchSkeletonCount>0){
@@ -1071,41 +1377,50 @@ function renderBatchCard(infoText,warnings){
    listEl.appendChild(sk);
   }
  }
- $("bWho").innerHTML=t.members.map((m,i)=>`<label class="sel"><input type="checkbox" value="${i}" checked>${esc(m)}</label>`).join("");
- $("bWho").querySelectorAll("input").forEach(c=>c.onchange=()=>c.parentNode.classList.toggle("sel",c.checked));
- $("bMsg").textContent="";
- updateBatchSaveBtn();
 }
 $("bCancel").onclick=()=>{closeBatchCard();};
 $("bSave").onclick=()=>{
  const t=T(),msg=$("bMsg");
  msg.style.color="var(--danger)";
- const picked=batchRows.filter(r=>r.checked&&!r.locked);
- if(!picked.length){msg.textContent="請至少勾選一筆";return;}
- const who=[...$("bWho").querySelectorAll("input:checked")].map(c=>t.members[+c.value]);
- if(!who.length){msg.textContent="至少要選一位分攤的人";return;}
- for(let i=0;i<picked.length;i++){
-  const r=picked[i],a=parseFloat(String(r.amt).trim());
-  if(!(a>0)||!/^\d+(?:\.\d{1,2})?$/.test(String(r.amt).trim())){msg.textContent=`第 ${i+1} 筆金額格式不正確`;return;}
-  if(!String(r.item||"").trim()){msg.textContent=`第 ${i+1} 筆項目不可空白`;return;}
+ const pickedWithIdx=[];
+ batchRows.forEach((r,idx)=>{if(r.checked&&!r.locked)pickedWithIdx.push({r,idx});});
+ if(!pickedWithIdx.length){msg.textContent="請至少勾選一筆";return;}
+ for(let i=0;i<pickedWithIdx.length;i++){
+  const {r,idx}=pickedWithIdx[i];
+  const a=parseFloat(String(r.amt).trim());
+  if(!(a>0)||!/^\d+(?:\.\d{1,2})?$/.test(String(r.amt).trim())){
+   expandedBatchIdx=idx;renderBatchRowsOnly();
+   const el=$("batchList").querySelector(`[data-bidx="${idx}"]`);if(el&&el.scrollIntoView)el.scrollIntoView({behavior:"smooth",block:"center"});
+   msg.textContent=`第 ${idx+1} 筆金額格式不正確`;return;
+  }
+  if(!String(r.item||"").trim()){
+   expandedBatchIdx=idx;renderBatchRowsOnly();
+   const el=$("batchList").querySelector(`[data-bidx="${idx}"]`);if(el&&el.scrollIntoView)el.scrollIntoView({behavior:"smooth",block:"center"});
+   msg.textContent=`第 ${idx+1} 筆項目不可空白`;return;
+  }
+  const chk=getRowSplitCheck(r);
+  if(!chk.ok){
+   expandedBatchIdx=idx;renderBatchRowsOnly();
+   const el=$("batchList").querySelector(`[data-bidx="${idx}"]`);if(el&&el.scrollIntoView)el.scrollIntoView({behavior:"smooth",block:"center"});
+   msg.textContent=`第 ${idx+1} 筆分攤不符：${chk.reason}`;return;
+  }
  }
- const sharedPayer=$("bPayer").value;
  const baseId=Date.now();
  const savedIds=[];
- const snapRows=batchRows.map(r=>Object.assign({},r,{notes:Array.isArray(r.notes)?[...r.notes]:[]}));
- const snapInfo=$("batchInfo").textContent;
- const snapWarn=$("batchWarn").classList.contains("hide")?[]:[$("batchWarn").textContent];
+ const snapRows=cloneBatchRows(batchRows);
+ const snapDef=batchDef?{payer:batchDef.payer,mode:batchDef.mode,who:[...batchDef.who]}:null;
+ const snapInfo=batchInfoText;
+ const snapWarn=[...batchWarnings];
  const snapAppMode=batchAppMode;
- picked.forEach((r,idx)=>{
+ pickedWithIdx.forEach(({r},idx)=>{
   const amt=r2(parseFloat(String(r.amt).trim()));
-  const split={};
-  const each=r2(amt/who.length);let sum=0;
-  who.forEach((m,i)=>{const v=i===who.length-1?r2(amt-sum):each;split[m]=v;sum+=v;});
-  const rowPayer=(snapAppMode&&r.payer)?r.payer:sharedPayer;
-  const e={id:baseId+idx,date:r.date||nowD(),time:r.time||"",cur:r.cur,item:String(r.item).trim().slice(0,60),amount:amt,payer:rowPayer,split};
+  const split=computeRowSplitObj(r);
+  const nt=normalizeTime24(r.time);
+  const cleanTime=/^([01]\d|2[0-3]):([0-5]\d)$/.test(nt)?nt:"";
+  const e={id:baseId+idx,date:r.date||nowD(),time:cleanTime,cur:r.cur,item:String(r.item).trim().slice(0,60),amount:amt,payer:r.payer,split};
   t.expenses.push(e);
   savedIds.push(e.id);
-  lastCur=e.cur;lastPayer=rowPayer;
+  lastCur=e.cur;lastPayer=r.payer;
   queue({t:"put",trip:t.id,e});
  });
  save();
@@ -1113,10 +1428,10 @@ $("bSave").onclick=()=>{
  renderTodayBar();
  show("list");
  if(window.TraledApp&&savedIds.length){
-  showUndoBar({tripId:t.id,ids:savedIds,rows:snapRows,infoText:snapInfo,warnings:snapWarn,appMode:snapAppMode});
+  showUndoBar({tripId:t.id,ids:savedIds,rows:snapRows,def:snapDef,infoText:snapInfo,warnings:snapWarn,appMode:snapAppMode});
  }
 };
-function normalizeAppBatchRow(raw,t,defaultCur,addedCurs){
+function normalizeAppBatchRow(raw,t,defaultCur,addedCurs,def){
  const rawCur=String(raw.cur??"").trim().toUpperCase();
  let cur=defaultCur;
  if(/^[A-Z]{3}$/.test(rawCur)){
@@ -1147,14 +1462,21 @@ function normalizeAppBatchRow(raw,t,defaultCur,addedCurs){
  const dupOf=raw.dupOf?String(raw.dupOf):"";
  const thumb=typeof raw.thumb==="string"&&raw.thumb.startsWith("data:image/")?raw.thumb:"";
  const photoId=raw.photoId?String(raw.photoId):"";
- const defaultChecked=typeof raw.checked==="boolean"?raw.checked:(!locked&&dupType!=="exact"&&!dupOf);
- return {
+ // 8.3-2：無論 App 傳來的 checked 為何，確定重複（dupType==="exact" 或同批 dupOf）預設一律不勾選
+ const rawChecked=typeof raw.checked==="boolean"?raw.checked:true;
+ const checked=rawChecked&&!locked&&dupType!=="exact"&&!dupOf;
+ const row={
   date,time,cur,amt:rawAmt,item,dupType,dupNote,
-  checked:defaultChecked&&!locked,
+  checked,
   conf,notes,thumb,photoId,locked,dupOf,
-  payer:raw.payer?String(raw.payer):"",
-  customPayer:false
+  payer:def.payer,splitMode:def.mode,splitWho:def.mode==="self"?[def.payer]:[...def.who],
+  customVals:{},isCustomSplit:false,amtChanged:false
  };
+ if(raw.payer&&t.members.includes(String(raw.payer))&&String(raw.payer)!==def.payer){
+  row.payer=String(raw.payer);
+  row.isCustomSplit=true;
+ }
+ return row;
 }
 window.traledReceiveBatch=function(input){
  if(!window.TraledApp)return;
@@ -1165,6 +1487,9 @@ window.traledReceiveBatch=function(input){
  hideUndoBar();
  show("add");
  const t=T();
+ batchDef=loadBatchDef(t);
+ batchDefExpanded=false;
+ expandedBatchIdx=-1;
  const defaultCur=$("fCur").value||t.curs[0]||t.base;
  const warnings=[];
  if(arr.length>30){
@@ -1172,7 +1497,7 @@ window.traledReceiveBatch=function(input){
   arr=arr.slice(0,30);
  }
  const addedCurs=[];
- batchRows=arr.map(raw=>normalizeAppBatchRow(raw||{},t,defaultCur,addedCurs));
+ batchRows=arr.map(raw=>normalizeAppBatchRow(raw||{},t,defaultCur,addedCurs,batchDef));
  batchAppMode=true;
  batchSkeletonCount=0;
  batchProcessing=false;
@@ -1197,13 +1522,14 @@ window.traledBatchProgress=function(input){
  hideUndoBar();
  show("add");
  const t=T();
+ if(!batchDef)batchDef=loadBatchDef(t);
  const defaultCur=$("fCur").value||t.curs[0]||t.base;
  const addedCurs=[];
  const items=Array.isArray(p.items)?p.items:[];
  const total=Math.max(items.length,+(p.total||0));
  const done=Math.min(total,+(p.done||items.length));
  const eta=p.etaSeconds>0?`・預估剩餘約 ${p.etaSeconds} 秒`:"";
- batchRows=items.map(raw=>normalizeAppBatchRow(raw||{},t,defaultCur,addedCurs));
+ batchRows=items.map(raw=>normalizeAppBatchRow(raw||{},t,defaultCur,addedCurs,batchDef));
  batchAppMode=true;
  batchProcessing=!!p.processing;
  batchSkeletonCount=batchProcessing?Math.max(0,total-done):0;
@@ -1263,6 +1589,9 @@ function applyBatchPrefill(rawHash){
  if(editId)clearForm();
  show("add");
  const t=T();
+ batchDef=loadBatchDef(t);
+ batchDefExpanded=false;
+ expandedBatchIdx=-1;
  const defaultCur=$("fCur").value||t.curs[0]||t.base;
  const warnings=[];
  if(arr.length>30){
@@ -1300,7 +1629,11 @@ function applyBatchPrefill(rawHash){
   const dupNote=exactMatch
    ?`與明細中 ${fmtMmDd(exactMatch.date)}${exactMatch.time?" "+exactMatch.time:""} 的 ${exactMatch.item} 相同`
    :(softMatch?`提醒：明細中 ${fmtMmDd(softMatch.date)} 已有同金額帳目（${softMatch.item}）`:"");
-  validRows.push({date,time,cur,amt:rawAmt,item,dupType,dupNote,checked:dupType!=="exact"});
+  validRows.push({
+   date,time,cur,amt:rawAmt,item,dupType,dupNote,checked:dupType!=="exact",
+   payer:batchDef.payer,splitMode:batchDef.mode,splitWho:batchDef.mode==="self"?[batchDef.payer]:[...batchDef.who],
+   customVals:{},isCustomSplit:false,amtChanged:false
+  });
  });
  if(addedCurs.length){
   buildForm();
@@ -1312,6 +1645,7 @@ function applyBatchPrefill(rawHash){
   $("fMsg").textContent="批次帶入失敗：沒有任何合法的帳目"+(warnings.length?"（"+warnings.join("；")+"）":"");
   return;
  }
+ batchAppMode=false;
  batchRows=validRows;
  const exactCount=validRows.filter(r=>r.dupType==="exact").length;
  const warnCount=validRows.filter(r=>r.dupType==="warn").length;

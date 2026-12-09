@@ -265,7 +265,7 @@ function show(p){
 }
 document.querySelectorAll("#nav button").forEach(b=>b.onclick=()=>show(b.dataset.p));
 function renderTrips(){
- $("tripSel").innerHTML=S.trips.map(t=>`<option value="${t.id}">${esc(t.name)}</option>`).join("");
+ $("tripSel").innerHTML=S.trips.map(t=>`<option value="${esc(String(t.id))}">${esc(t.name)}</option>`).join("");
  $("tripSel").value=S.cur;
 }
 $("tripSel").onchange=()=>{S.cur=+$("tripSel").value;save();lastCur=lastPayer=null;closeDedupCard();clearForm();show(curPage);};
@@ -291,7 +291,7 @@ function renderCustom(){
  const box=$("custom");
  if(mode!=="cu"){box.classList.add("hide");return;}
  box.classList.remove("hide");
- box.innerHTML=selected().map(m=>`<label>${esc(m)} 要分攤的金額</label><input inputmode="decimal" data-m="${esc(m)}" value="${customVals[m]??""}">`).join("");
+ box.innerHTML=selected().map(m=>`<label>${esc(m)} 要分攤的金額</label><input inputmode="decimal" data-m="${esc(m)}" value="${esc(String(customVals[m]??""))}">`).join("");
  box.querySelectorAll("input").forEach(i=>i.oninput=()=>customVals[i.dataset.m]=i.value);
 }
 function clearForm(){
@@ -530,7 +530,7 @@ function renderSet(){
  $("tName").value=t.name;$("tNew").value="";
  $("cUrl").value=cloudUrl;$("sMembers").value=t.members.join(",");$("sBase").value=t.base;$("sCurs").value=t.curs.join(",");
  $("baseName").textContent=t.base;
- $("rateBox").innerHTML=t.curs.filter(c=>c!==t.base).map(c=>`<label>1 ${esc(c)} =</label><input inputmode="decimal" data-c="${esc(c)}" value="${t.rates[c]??""}" placeholder="例如 0.21">`).join("")||'<p class="muted">沒有其他幣別</p>';
+ $("rateBox").innerHTML=t.curs.filter(c=>c!==t.base).map(c=>`<label>1 ${esc(c)} =</label><input inputmode="decimal" data-c="${esc(c)}" value="${esc(String(t.rates[c]??""))}" placeholder="例如 0.21">`).join("")||'<p class="muted">沒有其他幣別</p>';
  $("rateBox").querySelectorAll("input").forEach(i=>i.oninput=()=>{const tt=T();tt.rates[i.dataset.c]=i.value;save();clearTimeout(rt);rt=setTimeout(()=>queue({t:"trip",v:tripObj(tt)}),1200);});
 }
 $("tRename").onclick=()=>{

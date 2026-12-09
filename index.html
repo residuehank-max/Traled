@@ -637,7 +637,7 @@ function renderList(){
   const rowsHtml=d.items.map(e=>{
    const curSmall=e.cur==="JPY"?"¥":esc(e.cur)+" ";
    const whoHtml=(e.photo?IC_IMG:"")+esc(expSplitDesc(e,t));
-   return `<div class="r" data-id="${e.id}"><div class="t n">${e.time?esc(e.time):"—"}</div><div><div class="nm">${esc(e.item)}</div><div class="who">${whoHtml}</div></div><div class="a n"><small>${curSmall}</small>${fmt(e.amount)}</div></div>`;
+   return `<div class="r" data-id="${esc(String(e.id))}"><div class="t n">${e.time?esc(e.time):"—"}</div><div><div class="nm">${esc(e.item)}</div><div class="who">${whoHtml}</div></div><div class="a n"><small>${curSmall}</small>${fmt(e.amount)}</div></div>`;
   }).join("");
   return `<div class="day"><div class="dh"><div class="d n">${lbl}</div><div class="s n">${curSumText(ds)}</div></div><div class="sheet">${rowsHtml}</div></div>`;
  }).join("");
@@ -786,10 +786,10 @@ function buildRateNote(t,B){
  });
  if(!used.length)return "";
  if(used.length===1){
-  const fc=used[0],nm=CUR_ZH[fc]||esc(fc);
+  const fc=used[0],nm=Object.prototype.hasOwnProperty.call(CUR_ZH,fc)?CUR_ZH[fc]:esc(fc);
   return `${nm}已依匯率 <span class="n">${esc(String(t.rates[fc]))}</span> 換算。`;
  }
- return used.map(fc=>`${CUR_ZH[fc]||esc(fc)} <span class="n">${esc(String(t.rates[fc]))}</span>`).join("、")+"已依設定匯率換算。";
+ return used.map(fc=>`${Object.prototype.hasOwnProperty.call(CUR_ZH,fc)?CUR_ZH[fc]:esc(fc)} <span class="n">${esc(String(t.rates[fc]))}</span>`).join("、")+"已依設定匯率換算。";
 }
 function renderSettle(){
  const t=T(),c=calc(t),B=t.base;let h="";

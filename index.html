@@ -215,6 +215,25 @@ h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:6px}
 .bar::after{content:"";position:absolute;left:50%;top:-3px;bottom:-3px;width:1px;background:var(--text-muted);opacity:.4}
 .bar i{position:absolute;top:0;bottom:0;border-radius:4px}
 .bal .d{font-size:12px;color:var(--text-muted)}
+/* 金額計算機 */
+.calc{position:fixed;left:0;right:0;bottom:0;z-index:30;background:var(--bg-surface);border-top:1px solid var(--border-subtle);border-radius:16px 16px 0 0;box-shadow:0 -8px 24px rgba(28,25,23,.12);padding:12px 16px calc(12px + env(safe-area-inset-bottom,0px));touch-action:manipulation;user-select:none;-webkit-user-select:none}
+.calc-in{max-width:608px;margin:0 auto}
+.calc-top{display:flex;align-items:baseline;justify-content:space-between;gap:12px;min-height:40px;padding:0 4px 8px}
+.calc-l{min-width:0;flex:1}
+.calc-who{font-size:12px;color:var(--text-muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.calc-ex{font-size:20px;line-height:28px;color:var(--text-primary);white-space:nowrap;overflow-x:auto;scrollbar-width:none}
+.calc-ex::-webkit-scrollbar{display:none}
+.calc-ex.ph{color:var(--text-muted);font-size:16px}
+.calc-re{font-size:28px;line-height:36px;font-weight:600;color:var(--accent);white-space:nowrap}
+.calc-re.bad{font-size:16px;color:var(--danger)}
+.calc-k{display:grid;grid-template-columns:repeat(4,1fr);gap:8px}
+.calc-k button{height:48px;padding:0;font-size:22px;font-weight:600;line-height:1;background:var(--bg-page);color:var(--text-primary);border:1px solid var(--border-subtle);touch-action:manipulation;display:flex;align-items:center;justify-content:center}
+.calc-k button.op{background:color-mix(in srgb,var(--accent) 10%,transparent);color:var(--accent);border-color:color-mix(in srgb,var(--accent) 28%,transparent);font-size:26px}
+.calc-k button.tx{font-size:16px}
+.calc-k button.go{background:var(--accent);color:var(--on-accent);border-color:transparent;font-size:17px}
+body.calc-on{padding-bottom:calc(400px + env(safe-area-inset-bottom,0px))}
+input.calc-cur{border-color:var(--accent);box-shadow:0 0 0 3px color-mix(in srgb,var(--accent) 15%,transparent)}
+@media (max-height:480px){.calc{padding-top:8px}.calc-in{display:flex;gap:16px;align-items:center;max-width:none}.calc-top{flex:1;min-width:0;display:block}.calc-k{flex:2}.calc-k button{height:44px}}
 </style>
 </head>
 <body>
@@ -265,7 +284,7 @@ h3{margin:0 0 8px;font-size:15px;display:flex;align-items:center;gap:6px}
    </div>
    <div class="row">
     <div><label>幣別</label><select id="fCur"></select></div>
-    <div><label>金額</label><input id="fAmt" inputmode="decimal" placeholder="0"></div>
+    <div><label>金額</label><input id="fAmt" inputmode="none" data-calc="金額" autocomplete="off" placeholder="0"></div>
    </div>
    <label>項目</label><input id="fItem" placeholder="例如：拉麵、車票、住宿">
    <label>誰先付錢</label><select id="fPayer"></select>
@@ -465,7 +484,7 @@ function renderCustom(){
  const box=$("custom");
  if(mode!=="cu"){box.classList.add("hide");return;}
  box.classList.remove("hide");
- box.innerHTML=selected().map(m=>`<label>${esc(m)} 要分攤的金額</label><input inputmode="decimal" data-m="${esc(m)}" value="${esc(String(customVals[m]??""))}">`).join("");
+ box.innerHTML=selected().map(m=>`<label>${esc(m)} 要分攤的金額</label><input inputmode="none" data-calc="${esc(m)} 分攤" autocomplete="off" data-m="${esc(m)}" value="${esc(String(customVals[m]??""))}">`).join("");
  box.querySelectorAll("input").forEach(i=>i.oninput=()=>customVals[i.dataset.m]=i.value);
 }
 function clearForm(){
@@ -1489,7 +1508,7 @@ function renderBatchRowsOnly(){
    curSel.onchange=()=>{row.cur=curSel.value;ensureTripCurrency(t,row.cur);};
    const amtIn=document.createElement("input");
    amtInRef=amtIn;
-   amtIn.value=row.amt;amtIn.inputMode="decimal";amtIn.placeholder=row.noTotal?"請輸入合計":"金額";amtIn.style.flex="1";
+   amtIn.value=row.amt;amtIn.inputMode="none";amtIn.dataset.calc="金額";amtIn.autocomplete="off";amtIn.placeholder=row.noTotal?"請輸入合計":"金額";amtIn.style.flex="1";
    amtIn.oninput=()=>{
     row.amt=amtIn.value;
     if(row.splitMode==="cu")row.amtChanged=true;
@@ -1521,7 +1540,7 @@ function renderBatchRowsOnly(){
    const curSpan=document.createElement("span");
    curSpan.className="b-cur";curSpan.textContent=row.cur;
    const amtIn=document.createElement("input");
-   amtIn.value=row.amt;amtIn.inputMode="decimal";amtIn.placeholder="金額";amtIn.style.flex="1";
+   amtIn.value=row.amt;amtIn.inputMode="none";amtIn.dataset.calc="金額";amtIn.autocomplete="off";amtIn.placeholder="金額";amtIn.style.flex="1";
    amtIn.oninput=()=>{
     row.amt=amtIn.value;
     if(row.splitMode==="cu")row.amtChanged=true;
@@ -1597,7 +1616,7 @@ function renderBatchRowsOnly(){
      const rDiv=document.createElement("div");rDiv.className="b-cu-row";
      const sp=document.createElement("span");sp.textContent=m;
      const inp=document.createElement("input");
-     inp.inputMode="decimal";inp.placeholder="0";inp.dataset.m=m;
+     inp.inputMode="none";inp.dataset.calc=m+" 分攤";inp.autocomplete="off";inp.placeholder="0";inp.dataset.m=m;
      inp.value=(row.customVals&&row.customVals[m]!==undefined)?row.customVals[m]:"";
      inp.oninput=()=>{
       if(!row.customVals)row.customVals={};
@@ -1806,6 +1825,7 @@ window.traledBatchProgress=function(input){
  renderBatchCard(info,warnings);
 };
 window.traledHandleBack=function(){
+ if(window.traledCalcClose&&window.traledCalcClose())return "handled";
  if(!$("batchCard").classList.contains("hide")){
   const checkedN=batchRows.filter(r=>r.checked&&!r.locked).length;
   if(checkedN>0||batchProcessing)return "confirm_batch:"+checkedN;
@@ -1996,6 +2016,112 @@ let hashUrl="";
 try{const m=location.hash.match(/^#u=(.+)$/);if(m){hashUrl=decodeURIComponent(m[1]);history.replaceState(null,"",location.pathname+location.search);}}catch(e){}
 if(hashUrl&&hashUrl!==cloudUrl){$("cUrl").value=hashUrl;$("cConnect").onclick();}
 else if(cloudUrl){$("cUrl").value=cloudUrl;sync();}
+/* ---------- 金額計算機：欄位裡永遠是算好的數字，算式只放在計算機上 ---------- */
+(function(){
+ const OPS="+-×÷";let tgt=null,ex="",done=false,timer=0;
+ const pad=document.createElement("div");
+ pad.className="calc hide";pad.id="amtCalc";pad.setAttribute("role","group");pad.setAttribute("aria-label","金額計算機");
+ const K=[["7"],["8"],["9"],["÷","op","除"],["4"],["5"],["6"],["×","op","乘"],["1"],["2"],["3"],["-","op","減"],["0"],["00"],["."],["+","op","加"],["C","tx","清除"],["⌫","tx","刪除一個字"],["=","op","等於"],["完成","go"]];
+ const BK='<svg width="26" height="26" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.75" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><path d="M10 5a2 2 0 0 0-1.344.519l-6.328 5.74a1 1 0 0 0 0 1.481l6.328 5.741A2 2 0 0 0 10 19h10a2 2 0 0 0 2-2V7a2 2 0 0 0-2-2z"/><path d="m12 9 6 6"/><path d="m18 9-6 6"/></svg>';
+ pad.innerHTML='<div class="calc-in"><div class="calc-top"><div class="calc-l"><div class="calc-who"></div><div class="calc-ex n"></div></div><div class="calc-re n" aria-live="polite"></div></div><div class="calc-k">'+K.map(k=>`<button type="button" class="${k[1]||"n"}" data-k="${k[0]}"${k[2]?` aria-label="${k[2]}"`:""}>${k[0]==="-"?"−":k[0]==="C"?"清除":k[0]==="⌫"?BK:k[0]}</button>`).join("")+'</div></div>';
+ document.body.appendChild(pad);
+ const q=c=>pad.querySelector(c),exEl=q(".calc-ex"),reEl=q(".calc-re");
+ const isOp=c=>c!==""&&OPS.includes(c);
+ const hasOp=()=>/[+\-×÷]/.test(ex.slice(1));
+ /* 先乘除後加減；結尾多出來的運算符號不算。回傳數字、null（沒內容）或 NaN（除以 0） */
+ function calc(s){
+  s=s.replace(/[+\-×÷.]+$/,"");if(!s)return null;
+  const neg=s[0]==="-";if(neg)s=s.slice(1);
+  const n=s.split(/[+\-×÷]/).map(Number),o=s.match(/[+\-×÷]/g)||[];
+  if(n.some(x=>!isFinite(x)))return NaN;
+  let sum=0,cur=neg?-n[0]:n[0];
+  for(let i=0;i<o.length;i++){
+   const v=n[i+1];
+   if(o[i]==="×")cur*=v;
+   else if(o[i]==="÷"){if(v===0)return NaN;cur/=v;}
+   else{sum+=cur;cur=o[i]==="+"?v:-v;}
+  }
+  const r=Math.round((sum+cur+Number.EPSILON)*100)/100;
+  return Math.abs(r)<1e12?r:NaN;
+ }
+ const pretty=s=>s.replace(/\d+(\.\d*)?/g,m=>{const p=m.split(".");return p[0].replace(/\B(?=(\d{3})+$)/g,",")+(p.length>1?"."+p[1]:"");}).replace(/[+\-×÷]/g,c=>" "+(c==="-"?"−":c)+" ").trim();
+ function draw(){
+  const v=calc(ex),err=Number.isNaN(v);
+  exEl.textContent=ex?pretty(ex):"直接按數字，或用 ＋ 加總";exEl.classList.toggle("ph",!ex);
+  const neg=v!==null&&!err&&v<0;
+  reEl.classList.toggle("bad",err||neg);
+  reEl.textContent=err?"這樣算不出來":neg?"金額不能小於 0":hasOp()&&v!==null?"= "+fmt(v):"";
+  exEl.scrollLeft=exEl.scrollWidth;
+ }
+ function push(){
+  const v=calc(ex),s=v===null||!(v>=0)?"":String(v);
+  if(tgt.value!==s){tgt.value=s;tgt.dispatchEvent(new Event("input",{bubbles:true}));}
+  draw();
+ }
+ function press(k){
+  if(!tgt)return;
+  if(!tgt.isConnected){close();return;}
+  const last=ex.slice(-1);
+  if(k==="完成"){close();return;}
+  if(k==="C")ex="";
+  else if(k==="⌫")ex=ex.slice(0,-1);
+  else if(k==="="){const v=calc(ex);if(v===null||!(v>=0))return;ex=String(v);done=true;push();return;}
+  else if(isOp(k)){if(!ex)return;ex=(isOp(last)||last==="."?ex.slice(0,-1):ex)+k;}
+  else{
+   if(done)ex="";
+   if(ex.length>=120)return;
+   const cur=ex.split(/[+\-×÷]/).pop();
+   if(k==="."){if(cur.includes("."))return;ex+=cur?".":"0.";}
+   else{
+    if(cur.replace(".","").length+k.length>10||/\.\d{4}$/.test(cur))return;
+    if(k==="00"&&(cur===""||cur==="0"))k="0";
+    ex=(cur==="0"?ex.slice(0,-1):ex)+k;
+   }
+  }
+  done=false;push();
+ }
+ const read=i=>{const s=String(i.value).replace(/,/g,"").trim();return /^\d+(\.\d*)?$/.test(s)?s:"";};
+ function open(i){
+  clearTimeout(timer);
+  if(tgt===i&&!pad.classList.contains("hide"))return;
+  if(tgt)tgt.classList.remove("calc-cur");
+  tgt=i;ex=read(i);done=false;i.classList.add("calc-cur");
+  q(".calc-who").textContent=i.dataset.calc;
+  pad.classList.remove("hide");document.body.classList.add("calc-on");draw();
+  /* 網頁版：按手機返回鍵先收起計算機，不離開頁面 */
+  if(!window.TraledApp)try{if(!(history.state&&history.state.calc))history.pushState({calc:1},"");}catch(e){}
+  const r=i.getBoundingClientRect(),top=pad.getBoundingClientRect().top;
+  if(r.bottom>top-16||r.top<72)window.scrollBy(0,r.bottom-(top-16)>0?r.bottom-(top-24):r.top-96);
+ }
+ function close(){
+  clearTimeout(timer);
+  if(!tgt)return false;
+  const i=tgt;tgt=null;i.classList.remove("calc-cur");
+  pad.classList.add("hide");document.body.classList.remove("calc-on");
+  if(document.activeElement===i)i.blur();
+  return true;
+ }
+ window.traledCalcClose=close;
+ pad.addEventListener("mousedown",e=>e.preventDefault());
+ pad.addEventListener("click",e=>{const b=e.target.closest("button");if(b)press(b.dataset.k);});
+ document.addEventListener("focusin",e=>{if(e.target.matches&&e.target.matches("input[data-calc]"))open(e.target);});
+ document.addEventListener("click",e=>{if(e.target.matches&&e.target.matches("input[data-calc]"))open(e.target);});
+ /* 稍等再收，避免版面一跳讓「儲存」按空 */
+ document.addEventListener("focusout",e=>{if(e.target===tgt){clearTimeout(timer);timer=setTimeout(()=>{if(tgt&&document.activeElement!==tgt)close();},250);}});
+ window.addEventListener("popstate",()=>close());
+ /* 電腦實體鍵盤 */
+ document.addEventListener("keydown",e=>{
+  if(!tgt||e.target!==tgt||e.ctrlKey||e.metaKey||e.altKey||e.isComposing)return;
+  const m={"*":"×","x":"×","/":"÷","Enter":"完成","Escape":"完成","Backspace":"⌫","Delete":"C"}[e.key]||e.key;
+  if(/^[0-9.+\-×÷=]$/.test(m)||m==="完成"||m==="⌫"||m==="C"){
+   e.preventDefault();
+   if(m==="⌫"&&tgt.selectionEnd-tgt.selectionStart===tgt.value.length&&tgt.value)press("C");else press(m);
+  }else if(e.key.length===1)e.preventDefault();
+ });
+ /* 貼上等其他輸入方式 */
+ document.addEventListener("input",e=>{if(e.target===tgt&&e.isTrusted){ex=read(tgt);done=false;draw();}});
+ new MutationObserver(()=>{if(tgt&&!tgt.isConnected)close();}).observe(document.querySelector("main"),{childList:true,subtree:true});
+})();
 </script>
 </body>
 </html>
